@@ -5,8 +5,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description"
-    content="GitHub Issues に不具合や改善案が増えたとき、次にどれに取り組むか。gh-issues-triage で次の1件を選ぶ方法と、TypeSafe AI Jev を採用した理由を紹介します。">
-  <title>次に取り組む GitHub Issue を AI に選んでもらう | TypeSafe AI Jev × gh-issues-triage</title>
+    content="GitHub Issue の文章を TypeSafe AI Jev の score と choice で評価し、プログラムで並べ替えや絞り込みに使う方法を、3件の実測結果から紹介します。">
+  <title>AI の判断をプログラムに組み込むには | TypeSafe AI Jev × gh-issues-triage</title>
   <link rel="stylesheet" href="../article.css">
 </head>
 
@@ -22,125 +22,118 @@
   <main class="wrap">
     <article>
       <p class="category">開発ツールの活用事例</p>
-      <h1>次に取り組む GitHub Issue を AI に選んでもらう</h1>
+      <h1>AI の判断をプログラムに組み込むには</h1>
       <ul class="tags">
         <li>#TypeSafe AI Jev</li>
         <li>#GitHub Issues</li>
         <li>#gh-issues-triage</li>
       </ul>
 
-      <p>GitHub Issues に不具合や改善案を登録していると、いつの間にか未対応の Issue が増えていきます。</p>
-      <p>さて、次はどの Issue に取り組みましょうか。</p>
-      <p>一つひとつの Issue を読み返し、重要度を判断して、作業に必要な情報がそろっているかを確認する。開発を始める前に、意外と時間がかかる作業です。</p>
-      <p>この作業を AI に任せられないかと考えて作ったのが、TypeSafe AI Jev を利用した gh-issues-triage です。</p>
-      <p>今回は、gh-issues-triage で何が便利になるのか、そしてなぜ Jev を採用したのかを紹介します。</p>
+      <blockquote>
+        <p>保存したデータが消えることがある。</p>
+      </blockquote>
+      <p>この不具合を AI に見せて「深刻です。詳しい状況を確認してください」と返ってきたら、ほかの不具合とどう並べ替えますか。仕様の検討を始められるものだけを表示するには、どの言葉を手がかりにすればよいでしょうか。</p>
+      <p>GitHub Issue を一覧表示する gh-issues-triage では、TypeSafe AI Jev（以下、Jev）に<strong>影響の大きさを数値で、仕様を検討できるかどうかを選択肢で</strong>答えてもらいます。冒頭の一文で試すと、重要度は <strong>3.93</strong>、仕様の検討は <strong>Yes</strong> でした。</p>
+      <p>この2つの値をどう引き出し、プログラムでどう使うのかを紹介します。</p>
 
       <nav class="toc" aria-label="記事の目次">
         <strong>目次</strong>
-        <a href="#overview">1. gh-issues-triage で何が変わるのか</a>
-        <a href="#ready">2. 重要度が高い Issue から着手していいのか</a>
-        <a href="#jev">3. なぜ TypeSafe AI Jev を使うのか</a>
-        <a href="#writing">4. Issue の書き方で判定はどう変わるのか</a>
-        <a href="#next">5. 次の Issue を選ぶ作業も自動化する</a>
-        <a href="#setup">6. 自分のリポジトリで試す</a>
+        <a href="#overview">1. AI の回答をプログラムで使う</a>
+        <a href="#criteria">2. 重要度の基準を決める</a>
+        <a href="#score">3. score で影響の大きさを数値化する</a>
+        <a href="#ready">4. choice で仕様の検討を始められるか判定する</a>
+        <a href="#validation">5. 回答を使う前に検証する</a>
+        <a href="#rules">6. 並べ替えと絞り込みのルールをコードに書く</a>
+        <a href="#applications">7. 問い合わせの振り分けに応用する</a>
       </nav>
 
       <section id="overview">
-        <h2>1. gh-issues-triage で何が変わるのか</h2>
-        <p>リポジトリを指定すると、作成日時が新しい順に最大100件の未解決の Issue を取得します。TypeSafe AI Jev が各 Issue を読み、端末には重要度の高い順に結果が並びます。</p>
+        <h2>1. AI の回答をプログラムで使う</h2>
+        <p>「深刻です」と「影響が大きいです」。どちらを上に表示するか、文章のままでは比較に困ります。そこで、一覧で使いたい機能から逆算して、Jev への質問と回答の形式を決めました。</p>
+        <ul>
+          <li><strong>並べ替え</strong>には、大小を比較できる数値が必要です。利用者への影響を <a href="https://docs.typesafe.ai/primitives/score"><code>score</code></a> で尋ねます。</li>
+          <li><strong>絞り込み</strong>には、条件と一致するかを調べられる値が必要です。仕様の検討に必要な情報がそろっているかを <a href="https://docs.typesafe.ai/primitives/choice"><code>choice</code></a> で尋ねます。</li>
+        </ul>
+        <p>Jev に送るのは、各 Issue の番号、タイトル、本文と、質問ごとの評価基準です。非公開の Issue を扱う場合は、これらの情報を外部に送信できるか事前に確認してください。</p>
+      </section>
+
+      <section id="criteria">
+        <h2>2. 重要度の基準を決める</h2>
+        <p>このツールでは、修正にかかる時間を採点に含めず、利用者がどれだけ困るかを次の5段階で定義しています。</p>
+        <dl>
+          <dt>0</dt><dd>対応が不要、情報提供のみ、または影響を確認できない。</dd>
+          <dt>1</dt><dd>影響が小さく、簡単に回避できる。</dd>
+          <dt>2</dt><dd>通常の機能に影響するが、業務は続けられる。</dd>
+          <dt>3</dt><dd>主要な機能を妨げる、影響が広範囲に及ぶ、または回避が難しい。</dd>
+          <dt>4</dt><dd>データの損失やサービスの停止など、すぐに対応する必要がある。</dd>
+        </dl>
+        <p>例えば、同じ「保存できない」という報告でも、別の方法で保存できる場合と、保存済みのデータまで失う場合では、影響の大きさが違います。</p>
+      </section>
+
+      <section id="score">
+        <h2>3. score で影響の大きさを数値化する</h2>
+        <p>架空の Issue 3件をまとめて Jev に送りました。以下は gh-issues-triage の<a href="https://github.com/tkumata/gh-issues-triage/blob/ea77c6db7e186626fb8f35d1317e4e23270cd2f7/src/model.rs">評価基準</a>と<a href="https://github.com/tkumata/gh-issues-triage/blob/ea77c6db7e186626fb8f35d1317e4e23270cd2f7/src/jev.rs">質問文</a>を使った、<code>jev-1.14.0</code> の1回分の実測結果です。</p>
+        <p>1件目のタイトルは「保存の不具合」、本文は「保存したデータが消えることがある。」です。Jev は重要度を <strong>3.93</strong> と評価し、各段階に当てはまる確率も返しました。3 が 6%、4 が 94%、ほかはすべて 0% でした。</p>
+        <p>5段階なのに小数が付くのは、各点数にその確率を掛けて合計した値（期待値）が返るためです。表示された確率で計算すると、次のようになります。</p>
+        <blockquote>
+          <p>3 × 0.06 ＋ 4 × 0.94 ＝ 3.94</p>
+        </blockquote>
+        <p>返ってきた 3.93 とは 0.01 の差があります。点数と確率はそれぞれ丸められるため、表示された値だけで計算すると差が出ることがあります。第5章で、この差をどう扱うか説明します。</p>
+      </section>
+
+      <section id="ready">
+        <h2>4. choice で仕様の検討を始められるか判定する</h2>
+        <p>もう一つの質問では、依頼者の意図を想像で補わずに仕様を書き始められるかを尋ねます。回答欄の名前は <code>Ready</code> です。</p>
+        <ul>
+          <li><code>Yes</code> は、望む動作や実際に起きた問題が具体的で、仕様の検討を始められる場合です。</li>
+          <li><code>Needs information</code> は、何を実現したいのかを依頼者に聞く必要がある場合です。</li>
+          <li><code>Needs investigation</code> は、目的は分かっていても、事実を調べるまで仕様の検討を始められない場合です。</li>
+        </ul>
+        <p>2件目と3件目は、タイトルを「エクスポート機能」にそろえました。本文と判定結果を比べてみます。</p>
+        <blockquote>
+          <p>エクスポート機能がほしい。</p>
+          <p>重要度 1.50 ／ Ready は <strong>Needs information</strong>（96%）</p>
+        </blockquote>
+        <blockquote>
+          <p>検索結果に表示された Issue だけを CSV に保存したい。</p>
+          <p>重要度 1.76 ／ Ready は <strong>Yes</strong>（96%）</p>
+        </blockquote>
+        <p>2件目は何を出力するかが分かりません。3件目には対象とファイル形式が書かれています。どの列を含めるかは、仕様を検討しながら決められます。</p>
+        <p>冒頭の不具合も、原因は不明ですが、データが消えるという症状は具体的です。結果は <code>Yes</code> が 55%、<code>Needs information</code> が 44%、<code>Needs investigation</code> が 1% でした。同じ <code>Yes</code> でも、3件目と比べて上位2候補の差は小さくなっています。</p>
+      </section>
+
+      <section id="validation">
+        <h2>5. 回答を使う前に検証する</h2>
+        <p>gh-issues-triage は、回答を一覧に反映する前に次の点を確認します。</p>
+        <ul>
+          <li>各確率が 0 から 1 の範囲にあり、合計が丸め誤差の範囲で 1 になるか。</li>
+          <li><code>score</code> が 0 から 4 の範囲にあり、各段階の確率から計算した期待値と丸め誤差の範囲で一致するか。</li>
+          <li><code>choice</code> の回答が指定した選択肢に含まれ、その確率が最大か。</li>
+        </ul>
+        <p>第3章の 0.01 の差は、各確率と点数の丸めを考慮すると許容範囲に収まります。一方、同じ確率で点数が 2.00 なら、ツールはエラーを返します。</p>
+        <p>ここで確認できるのは回答の整合性です。Jev が報告の内容を正しく解釈したかどうかは、元の文章と照らし合わせて確認する必要があります。</p>
+      </section>
+
+      <section id="rules">
+        <h2>6. 並べ替えと絞り込みのルールをコードに書く</h2>
+        <p>一覧では、プログラムが重要度の高い順に Issue を並べます。仕様を検討できる候補を探すときは、上から順に <code>Ready</code> が <code>Yes</code> かを調べます。</p>
         <figure>
           <a href="images/gh-issues-triage-screenshot.png">
             <img src="images/gh-issues-triage-screenshot.png" width="2422" height="1598"
               alt="重要度 2.71 の Issue #8 を開いた画面。左には重要度と Ready の列があり、2行目は 2.46、Yes。原寸で開く">
           </a>
-          <figcaption>Issue #8 の本文とブランチ名の候補。左端には2件の重要度が見えます。</figcaption>
+          <figcaption>別の Issue を使った実際の画面。左端に重要度と Ready が並びます。</figcaption>
         </figure>
-        <ul>
-          <li><strong>重要度</strong>は、利用者への影響を 0 から 4 の点数で表します。</li>
-          <li><strong>Ready</strong> は、仕様を整理するための情報がそろっているかを示します。</li>
-          <li><strong>Branch</strong> には、変更の種類と Issue 番号から作った名前が表示されます。ローカルのリポジトリを設定しておくと、その場でブランチを作成できます。</li>
-        </ul>
+        <p>今回の3件なら、重要度の順に並べると「保存の不具合」（3.93）、対象を指定した要望（1.76）、対象が不明な要望（1.50）となります。仕様を検討できるのは最初の2件です。<strong>Yes は実装の承認を意味しません。</strong></p>
+        <p>例えば、依頼者への質問をまとめたい日には、同じ回答から <code>Needs information</code> のものだけを抽出できます。手元に判定結果があれば、条件を変えるたびに Jev に聞き直す必要はありません。</p>
       </section>
 
-      <section id="ready">
-        <h2>2. 重要度が高い Issue から着手していいのか</h2>
-        <p>画面の1行目は、アプリが Discord の利用規約に抵触していないかを確認し、問題があれば修正してほしいという依頼です。重要度は 2.71 です。</p>
-        <p>例えば、アプリがメッセージをどこに送っているのか。まず実際の動作を調べ、規約と照らし合わせる必要があります。ここで修正の仕様を書き始めると、何が問題なのかを想像で補うことになります。</p>
-        <p>一方、2行目は重要度が 2.46 で、Ready は <code>Yes</code> です。そこで、<strong>1件目は調査に回し、2件目は仕様をまとめる</strong>という進め方ができます。</p>
-        <p>Ready の値を見ると、次に何をすればよいかが分かります。</p>
-        <ul>
-          <li><code>Yes</code> なら、仕様を整理します。実装の承認は別の段階です。</li>
-          <li><code>Needs information</code> なら、何をどう変えたいのかを依頼者に聞きます。</li>
-          <li><code>Needs investigation</code> なら、仕様を決める前に必要な事実を調べます。</li>
-        </ul>
-      </section>
-
-      <section id="jev">
-        <h2>3. なぜ TypeSafe AI Jev を使うのか</h2>
-        <p>チャットで AI に「次はどれがいい？」と聞けば、理由を読んで自分で選べます。ところが、この作業をコマンドにするには、毎回同じ基準で各 Issue を評価し、プログラムが結果を比較できる形で受け取る必要があります。
-        </p>
-        <p>Jev を使う決め手は、<strong>採点と選択の基準を質問ごとに指定でき、答えと一緒に各候補の確率も受け取れること</strong>です。gh-issues-triage は Issue
-          の番号、タイトル、本文をまとめて Jev に送り、重要度、Ready、変更の種類について質問します。</p>
-
-        <h3>影響の大きさを score で採点する</h3>
-        <p>例えば「影響が小さく、簡単に回避できる」なら 1、「主要な機能が使えない、または回避が難しい」なら 3、「データの損失など、すぐに対応が必要」なら 4 と、開発者が5段階の基準を定めています。</p>
-        <p>では、なぜ点数に小数が付くのでしょうか。計算例として、2 の確率が 30%、3 の確率が 70% で、ほかが 0% なら、点数は 2 × 0.3 ＋ 3 × 0.7 ＝ 2.7
-          です。ツールは、返ってきた点数と確率がこうした計算に合うかを、丸め誤差も考慮して確認します。</p>
-
-        <h3>仕様整理を始められるかを choice で判定する</h3>
-        <p>Ready の判定では、あらかじめ定義した <code>Yes</code>、<code>Needs information</code>、<code>Needs investigation</code>
-          の3つの選択肢から、Jev が最も適切なものを選びます。</p>
-        <p>こうしておくと、AI の説明文から「たぶん着手できそうだ」という表現を拾う必要がありません。ツールは回答が指定した選択肢に含まれ、確率が最も高い候補と一致するかを確認してから使えます。</p>
-        <p>この仕組みなら、「今日は仕様を書けるものだけを選ぶ」というルールはプログラム側で決められます。判定の内容は、ソースコードの<a
-            href="https://github.com/tkumata/gh-issues-triage/blob/main/src/model.rs">評価基準</a>と<a
-            href="https://github.com/tkumata/gh-issues-triage/blob/main/src/jev.rs">Jev への質問と回答の検証処理</a>で確認できます。</p>
-      </section>
-
-      <section id="writing">
-        <h2>4. Issue の書き方で判定はどう変わるのか</h2>
-        <blockquote>
-          <p>エクスポート機能がほしい。</p>
-        </blockquote>
-        <p>これだけだと、一覧を保存したいのか、個別の Issue の本文を取り出したいのかが分かりません。こういうときは <code>Needs information</code> に該当します。では、実際の Issue
-          #86 のように書いたらどうでしょうか。</p>
-        <blockquote>
-          <p>検索結果に表示された Issue だけを CSV に保存したいです。</p>
-        </blockquote>
-        <p>こちらは <code>Yes</code> でした。「検索結果だけを」「CSV に」「保存する」と、欲しい動作が分かります。CSV にどの列を含めるか、画面外の行も含めるかは、仕様を整理しながら決められます。</p>
-      </section>
-
-      <section id="next">
-        <h2>5. 次の Issue を選ぶ作業も自動化する</h2>
-        <pre><code>gh-issues-triage next owner/repo --format json</code></pre>
-        <p><code>next</code> は、Ready が <code>Yes</code> の中で最も重要度が高い1件を返します。同点なら取得順で先のものを選び、候補がなければ <code>null</code>
-          を返します。</p>
-        <p>Issue #86 の例から、開発エージェントに渡す情報を抜粋すると、次のようになります。</p>
-        <pre><code>{
-  "number": 86,
-  "title": "エクスポート機能の追加",
-  "body": "検索結果に表示された Issue だけを CSV に保存したいです。",
-  "readiness": "Yes",
-  "branch_name": "feat/issue-86"
-}</code></pre>
-        <p>開発エージェントがこの JSON を読めば、Issue の本文をチャットに貼り付ける手間が省けます。続きは<a href="../orvex-gh-issues-triage/index.html">GitHub
-            Issues に要望を書いて Codex が実装するまで</a>で紹介しています。</p>
-      </section>
-
-      <section id="setup">
-        <h2>6. 自分のリポジトリで試す</h2>
-        <ol>
-          <li><a href="https://github.com/tkumata/gh-issues-triage/releases">GitHub Releases</a>
-            から環境に合うファイルをダウンロードし、展開した実行ファイルを PATH の通った場所に置きます。</li>
-          <li><a href="https://github.com/tkumata/gh-issues-triage#readme">README の初回設定</a>に従い、GitHub App で Device Flow
-            を有効にし、Issues の読み取り権限を設定します。</li>
-          <li>環境変数 <code>GITHUB_CLIENT_ID</code> に GitHub App の Client ID を、<code>TYPESAFE_API_KEY</code> に TypeSafe の
-            API キーを設定します。</li>
-        </ol>
-        <p>判定時には Issue の番号、タイトル、本文を TypeSafe に送信します。非公開のリポジトリで使う前に、内容を外部に送ってよいか確認してください。</p>
-        <p><code>owner/repo</code> を対象のユーザー名または組織名とリポジトリ名に置き換え、次のコマンドを実行します。初回は端末の案内に従ってブラウザで認証します。</p>
-        <pre><code>gh-issues-triage owner/repo</code></pre>
-        <p>まずは一覧の一番上にある Issue と、最初に <code>Yes</code> が付いた Issue を開いてみてください。2つが違っていたら、上の Issue
-          には何が足りないでしょうか。次に誰に何を聞くかも、そこで決められます。</p>
+      <section id="applications">
+        <h2>7. 問い合わせの振り分けに応用する</h2>
+        <p>サポート窓口でも、担当者が知りたいことを2つに分けられます。例えば「請求書をダウンロードできず、今日の締め処理が進みません」という問い合わせを考えてみましょう。</p>
+        <p><code>choice</code> で「請求」「ログイン」「配送」などの分野を選び、<code>score</code> で業務への影響を採点します。プログラムは分野ごとに担当窓口を決め、各窓口の一覧を影響の大きい順に並べられます。</p>
+        <p>自分のアプリに取り入れるときは、まず、何を基準に並べたいか、どの条件で処理を分けたいかを書き出してみてください。そこから、AI に文章を読んで判断してほしいことが見えてきます。</p>
+        <p>判定結果を Orvex と Codex での設計、実装、検証につなげた事例は、<a href="../orvex-gh-issues-triage/index.html">次に取り組む Issue をどう選ぶか</a>で紹介しています。</p>
       </section>
     </article>
   </main>
