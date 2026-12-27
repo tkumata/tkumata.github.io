@@ -73,6 +73,7 @@
         <h2>解決方法　gh-issues-triage と Orvex を組み合わせる</h2>
         <p>まず、<strong>gh-issues-triage</strong> が TypeSafe AI Jev（以下、Jev）を使って各 Issue
           の重要度と、仕様を検討するための情報がそろっているかを判定します。条件を満たす候補があれば、1件を返します。</p>
+        <p>Jev に渡す評価基準と回答の使い方は、<a href="../jev-gh-issues-triage/index.html">AI の判断をプログラムに組み込むには</a>で紹介しています。</p>
         <p>次に、Codex 用のプラグイン <strong>Orvex</strong> が、その候補を基に作業を進めます。Codex が「何件保存すれば合格か」まで具体化して実装計画に書き、Jev
           が計画を評価します。<strong>Jev が承認すると、Codex は人の承認を待たずに実装を始めます。</strong></p>
         <figure>
