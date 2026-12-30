@@ -33,7 +33,9 @@
         <p>保存したデータが消えることがある。</p>
       </blockquote>
       <p>この不具合を AI に見せて「深刻です。詳しい状況を確認してください」と返ってきたら、ほかの不具合とどう並べ替えますか。仕様の検討を始められるものだけを表示するには、どの言葉を手がかりにすればよいでしょうか。</p>
-      <p>GitHub Issue を一覧表示する gh-issues-triage では、TypeSafe AI Jev（以下、Jev）に<strong>影響の大きさを数値で、仕様を検討できるかどうかを選択肢で</strong>答えてもらいます。冒頭の一文で試すと、重要度は <strong>3.93</strong>、仕様の検討は <strong>Yes</strong> でした。</p>
+      <p>GitHub Issue を一覧表示する gh-issues-triage では、TypeSafe AI
+        Jev（以下、Jev）に<strong>影響の大きさを数値で、仕様を検討できるかどうかを選択肢で</strong>答えてもらいます。冒頭の一文で試すと、重要度は <strong>3.93</strong>、仕様の検討は
+        <strong>Yes</strong> でした。</p>
       <p>この2つの値をどう引き出し、プログラムでどう使うのかを紹介します。</p>
 
       <nav class="toc" aria-label="記事の目次">
@@ -51,8 +53,10 @@
         <h2>1. AI の回答をプログラムで使う</h2>
         <p>「深刻です」と「影響が大きいです」。どちらを上に表示するか、文章のままでは比較に困ります。そこで、一覧で使いたい機能から逆算して、Jev への質問と回答の形式を決めました。</p>
         <ul>
-          <li><strong>並べ替え</strong>には、大小を比較できる数値が必要です。利用者への影響を <a href="https://docs.typesafe.ai/primitives/score"><code>score</code></a> で尋ねます。</li>
-          <li><strong>絞り込み</strong>には、条件と一致するかを調べられる値が必要です。仕様の検討に必要な情報がそろっているかを <a href="https://docs.typesafe.ai/primitives/choice"><code>choice</code></a> で尋ねます。</li>
+          <li><strong>並べ替え</strong>には、大小を比較できる数値が必要です。利用者への影響を <a
+              href="https://docs.typesafe.ai/primitives/score"><code>score</code></a> で尋ねます。</li>
+          <li><strong>絞り込み</strong>には、条件と一致するかを調べられる値が必要です。仕様の検討に必要な情報がそろっているかを <a
+              href="https://docs.typesafe.ai/primitives/choice"><code>choice</code></a> で尋ねます。</li>
         </ul>
         <p>Jev に送るのは、各 Issue の番号、タイトル、本文と、質問ごとの評価基準です。非公開の Issue を扱う場合は、これらの情報を外部に送信できるか事前に確認してください。</p>
       </section>
@@ -61,19 +65,28 @@
         <h2>2. 重要度の基準を決める</h2>
         <p>このツールでは、修正にかかる時間を採点に含めず、利用者がどれだけ困るかを次の5段階で定義しています。</p>
         <dl>
-          <dt>0</dt><dd>対応が不要、情報提供のみ、または影響を確認できない。</dd>
-          <dt>1</dt><dd>影響が小さく、簡単に回避できる。</dd>
-          <dt>2</dt><dd>通常の機能に影響するが、業務は続けられる。</dd>
-          <dt>3</dt><dd>主要な機能を妨げる、影響が広範囲に及ぶ、または回避が難しい。</dd>
-          <dt>4</dt><dd>データの損失やサービスの停止など、すぐに対応する必要がある。</dd>
+          <dt>0</dt>
+          <dd>対応が不要、情報提供のみ、または影響を確認できない。</dd>
+          <dt>1</dt>
+          <dd>影響が小さく、簡単に回避できる。</dd>
+          <dt>2</dt>
+          <dd>通常の機能に影響するが、業務は続けられる。</dd>
+          <dt>3</dt>
+          <dd>主要な機能を妨げる、影響が広範囲に及ぶ、または回避が難しい。</dd>
+          <dt>4</dt>
+          <dd>データの損失やサービスの停止など、すぐに対応する必要がある。</dd>
         </dl>
         <p>例えば、同じ「保存できない」という報告でも、別の方法で保存できる場合と、保存済みのデータまで失う場合では、影響の大きさが違います。</p>
       </section>
 
       <section id="score">
         <h2>3. score で影響の大きさを数値化する</h2>
-        <p>架空の Issue 3件をまとめて Jev に送りました。以下は gh-issues-triage の<a href="https://github.com/tkumata/gh-issues-triage/blob/ea77c6db7e186626fb8f35d1317e4e23270cd2f7/src/model.rs">評価基準</a>と<a href="https://github.com/tkumata/gh-issues-triage/blob/ea77c6db7e186626fb8f35d1317e4e23270cd2f7/src/jev.rs">質問文</a>を使った、<code>jev-1.14.0</code> の1回分の実測結果です。</p>
-        <p>1件目のタイトルは「保存の不具合」、本文は「保存したデータが消えることがある。」です。Jev は重要度を <strong>3.93</strong> と評価し、各段階に当てはまる確率も返しました。3 が 6%、4 が 94%、ほかはすべて 0% でした。</p>
+        <p>架空の Issue 3件をまとめて Jev に送りました。以下は gh-issues-triage の<a
+            href="https://github.com/tkumata/gh-issues-triage/blob/ea77c6db7e186626fb8f35d1317e4e23270cd2f7/src/model.rs">評価基準</a>と<a
+            href="https://github.com/tkumata/gh-issues-triage/blob/ea77c6db7e186626fb8f35d1317e4e23270cd2f7/src/jev.rs">質問文</a>を使った、<code>jev-1.14.0</code>
+          の1回分の実測結果です。</p>
+        <p>1件目のタイトルは「保存の不具合」、本文は「保存したデータが消えることがある。」です。Jev は重要度を <strong>3.93</strong> と評価し、各段階に当てはまる確率も返しました。3 が 6%、4 が
+          94%、ほかはすべて 0% でした。</p>
         <p>5段階なのに小数が付くのは、各点数にその確率を掛けて合計した値（期待値）が返るためです。表示された確率で計算すると、次のようになります。</p>
         <blockquote>
           <p>3 × 0.06 ＋ 4 × 0.94 ＝ 3.94</p>
@@ -99,7 +112,8 @@
           <p>重要度 1.76 ／ Ready は <strong>Yes</strong>（96%）</p>
         </blockquote>
         <p>2件目は何を出力するかが分かりません。3件目には対象とファイル形式が書かれています。どの列を含めるかは、仕様を検討しながら決められます。</p>
-        <p>冒頭の不具合も、原因は不明ですが、データが消えるという症状は具体的です。結果は <code>Yes</code> が 55%、<code>Needs information</code> が 44%、<code>Needs investigation</code> が 1% でした。同じ <code>Yes</code> でも、3件目と比べて上位2候補の差は小さくなっています。</p>
+        <p>冒頭の不具合も、原因は不明ですが、データが消えるという症状は具体的です。結果は <code>Yes</code> が 55%、<code>Needs information</code> が
+          44%、<code>Needs investigation</code> が 1% でした。同じ <code>Yes</code> でも、3件目と比べて上位2候補の差は小さくなっています。</p>
       </section>
 
       <section id="validation">
@@ -124,16 +138,20 @@
           </a>
           <figcaption>別の Issue を使った実際の画面。左端に重要度と Ready が並びます。</figcaption>
         </figure>
-        <p>今回の3件なら、重要度の順に並べると「保存の不具合」（3.93）、対象を指定した要望（1.76）、対象が不明な要望（1.50）となります。仕様を検討できるのは最初の2件です。<strong>Yes は実装の承認を意味しません。</strong></p>
-        <p>例えば、依頼者への質問をまとめたい日には、同じ回答から <code>Needs information</code> のものだけを抽出できます。手元に判定結果があれば、条件を変えるたびに Jev に聞き直す必要はありません。</p>
+        <p>今回の3件なら、重要度の順に並べると「保存の不具合」（3.93）、対象を指定した要望（1.76）、対象が不明な要望（1.50）となります。仕様を検討できるのは最初の2件です。<strong>Yes
+            は実装の承認を意味しません。</strong></p>
+        <p>例えば、依頼者への質問をまとめたい日には、同じ回答から <code>Needs information</code> のものだけを抽出できます。手元に判定結果があれば、条件を変えるたびに Jev
+          に聞き直す必要はありません。</p>
       </section>
 
       <section id="applications">
         <h2>7. 問い合わせの振り分けに応用する</h2>
         <p>サポート窓口でも、担当者が知りたいことを2つに分けられます。例えば「請求書をダウンロードできず、今日の締め処理が進みません」という問い合わせを考えてみましょう。</p>
-        <p><code>choice</code> で「請求」「ログイン」「配送」などの分野を選び、<code>score</code> で業務への影響を採点します。プログラムは分野ごとに担当窓口を決め、各窓口の一覧を影響の大きい順に並べられます。</p>
+        <p><code>choice</code> で「請求」「ログイン」「配送」などの分野を選び、<code>score</code>
+          で業務への影響を採点します。プログラムは分野ごとに担当窓口を決め、各窓口の一覧を影響の大きい順に並べられます。</p>
         <p>自分のアプリに取り入れるときは、まず、何を基準に並べたいか、どの条件で処理を分けたいかを書き出してみてください。そこから、AI に文章を読んで判断してほしいことが見えてきます。</p>
-        <p>判定結果を Orvex と Codex での設計、実装、検証につなげた事例は、<a href="../orvex-gh-issues-triage/index.html">次に取り組む Issue をどう選ぶか</a>で紹介しています。</p>
+        <p>判定結果を Orvex と Codex での設計、実装、検証につなげた事例は、<a href="../orvex-gh-issues-triage/index.html">次に取り組む Issue
+            をどう選ぶか</a>で紹介しています。</p>
       </section>
     </article>
   </main>
